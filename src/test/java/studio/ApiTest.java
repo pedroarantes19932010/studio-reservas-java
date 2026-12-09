@@ -7,6 +7,7 @@ import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 public final class ApiTest {
@@ -24,12 +25,19 @@ public final class ApiTest {
             verificar(enviar(cliente, base, "PUT", rota + "carol"), 200, "ESPERA");
             verificar(enviar(cliente, base, "PUT", rota + "bia"), 200, "ESPERA");
             verificar(enviar(cliente, base, "GET", "/aulas"), 200, "\"espera\":2");
+            verificarJsonComLocalidadeArabica(cliente, base);
             verificar(enviar(cliente, base, "DELETE", rota + "ana"), 204, "");
             verificar(enviar(cliente, base, "DELETE", rota + "ana"), 204, "");
             verificar(enviar(cliente, base, "GET", rota + "bia"), 200, "CONFIRMADA");
             verificar(enviar(cliente, base, "GET", rota + "carol"), 200, "ESPERA");
             verificar(enviar(cliente, base, "DELETE", rota + "carol"), 204, "");
             verificar(enviar(cliente, base, "GET", rota + "carol"), 404, "Reserva");
+            verificar(enviar(cliente, base, "PUT", rota + "dani"), 200, "ESPERA");
+            verificar(enviar(cliente, base, "PUT", rota + "carol"), 200, "ESPERA");
+            verificar(enviar(cliente, base, "PUT", rota + "dani"), 200, "ESPERA");
+            verificar(enviar(cliente, base, "DELETE", rota + "bia"), 204, "");
+            verificar(enviar(cliente, base, "GET", rota + "dani"), 200, "CONFIRMADA");
+            verificar(enviar(cliente, base, "GET", rota + "carol"), 200, "ESPERA");
             verificar(enviar(cliente, base, "PUT", rota + "%20"), 400, "ID de aluno");
             verificar(enviar(cliente, base, "PUT", "/aulas/ausente/reservas/ana"), 404, "Aula");
             var metodoInvalido = enviar(cliente, base, "POST", rota + "ana");
@@ -52,9 +60,19 @@ public final class ApiTest {
             }
             if (confirmadas != 3) throw new AssertionError("Esperadas 3 vagas, obtidas " + confirmadas);
             verificar(enviar(cliente, base, "GET", "/aulas"), 200, "\"confirmadas\":3,\"espera\":17");
-            System.out.println("OK: fluxo HTTP, fila FIFO, cancelamento idempotente, validações e 20 reservas concorrentes.");
+            System.out.println("OK: fluxo HTTP, fila FIFO, cancelamento idempotente, números JSON, validações e 20 reservas concorrentes.");
         } finally {
             servidor.stop(0);
+        }
+    }
+
+    private static void verificarJsonComLocalidadeArabica(HttpClient cliente, String base) throws Exception {
+        Locale formatoOriginal = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"));
+            verificar(enviar(cliente, base, "GET", "/aulas"), 200, "\"vagas\":0,\"confirmadas\":1,\"espera\":2");
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, formatoOriginal);
         }
     }
 

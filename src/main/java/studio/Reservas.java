@@ -2,10 +2,13 @@ package studio;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 
 public final class Reservas {
     public enum Situacao { CONFIRMADA, ESPERA }
@@ -27,16 +30,15 @@ public final class Reservas {
 
     private static final class Turma {
         final Aula aula;
-        final Map<String, Situacao> alunos = new LinkedHashMap<>();
+        final Set<String> confirmados = new HashSet<>();
+        final LinkedHashSet<String> espera = new LinkedHashSet<>();
 
         Turma(Aula aula) {
             this.aula = aula;
         }
 
         Quadro quadro() {
-            int ocupadas = (int) alunos.values().stream()
-                    .filter(situacao -> situacao == Situacao.CONFIRMADA).count();
-            return new Quadro(aula, ocupadas, alunos.size() - ocupadas);
+            return new Quadro(aula, confirmados.size(), espera.size());
         }
     }
 
@@ -64,8 +66,14 @@ public final class Reservas {
         validarAluno(aluno);
         Turma turma = localizar(aula);
         synchronized (turma) {
-            return turma.alunos.computeIfAbsent(aluno, id ->
-                    turma.quadro().vagas() > 0 ? Situacao.CONFIRMADA : Situacao.ESPERA);
+            if (turma.confirmados.contains(aluno)) return Situacao.CONFIRMADA;
+            if (turma.espera.contains(aluno)) return Situacao.ESPERA;
+            if (turma.confirmados.size() < turma.aula.capacidade()) {
+                turma.confirmados.add(aluno);
+                return Situacao.CONFIRMADA;
+            }
+            turma.espera.add(aluno);
+            return Situacao.ESPERA;
         }
     }
 
@@ -73,9 +81,9 @@ public final class Reservas {
         validarAluno(aluno);
         Turma turma = localizar(aula);
         synchronized (turma) {
-            Situacao situacao = turma.alunos.get(aluno);
-            if (situacao == null) throw new NoSuchElementException("Reserva não encontrada");
-            return situacao;
+            if (turma.confirmados.contains(aluno)) return Situacao.CONFIRMADA;
+            if (turma.espera.contains(aluno)) return Situacao.ESPERA;
+            throw new NoSuchElementException("Reserva não encontrada");
         }
     }
 
@@ -83,13 +91,10 @@ public final class Reservas {
         validarAluno(aluno);
         Turma turma = localizar(aula);
         synchronized (turma) {
-            if (turma.alunos.remove(aluno) == Situacao.CONFIRMADA) {
-                for (var entrada : turma.alunos.entrySet()) {
-                    if (entrada.getValue() == Situacao.ESPERA) {
-                        entrada.setValue(Situacao.CONFIRMADA);
-                        break;
-                    }
-                }
+            if (turma.confirmados.remove(aluno)) {
+                if (!turma.espera.isEmpty()) turma.confirmados.add(turma.espera.removeFirst());
+            } else {
+                turma.espera.remove(aluno);
             }
         }
     }

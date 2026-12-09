@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
@@ -84,9 +85,8 @@ public final class Api {
 
     private static String jsonAula(Reservas.Quadro quadro) {
         var aula = quadro.aula();
-        return """
-                {"id":%s,"nome":%s,"inicio":%s,"vagas":%d,"confirmadas":%d,"espera":%d}"""
-                .formatted(json(aula.id()), json(aula.nome()), json(aula.inicio().toString()),
+        return String.format(Locale.ROOT, """
+                {"id":%s,"nome":%s,"inicio":%s,"vagas":%d,"confirmadas":%d,"espera":%d}""", json(aula.id()), json(aula.nome()), json(aula.inicio().toString()),
                         quadro.vagas(), quadro.confirmadas(), quadro.espera());
     }
 

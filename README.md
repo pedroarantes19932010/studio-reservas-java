@@ -33,14 +33,14 @@ curl http://127.0.0.1:8080/aulas/funcional/reservas/aluno3
 
 ## Decisões de implementação
 
-- [Reservas.java](src/main/java/studio/Reservas.java) contém as regras de negócio. O `LinkedHashMap` mantém a ordem de entrada e impede que o mesmo identificador apareça duas vezes na turma.
+- [Reservas.java](src/main/java/studio/Reservas.java) contém as regras de negócio. Os confirmados ficam em um conjunto e a espera em um `LinkedHashSet`. Isso mantém a ordem da fila, evita duplicatas e dispensa percorrer as reservas para contar vagas ou promover alguém.
 - A API recebe requisições em threads virtuais. Cada turma usa seu próprio monitor para agrupar a verificação da capacidade, a reserva e a promoção da fila. Turmas diferentes podem receber reservas em paralelo.
 - [Api.java](src/main/java/studio/Api.java) adapta o domínio para HTTP e responde em JSON. IDs inválidos, recursos ausentes e métodos incompatíveis têm respostas 400, 404 e 405.
 - A demonstração tem aulas fictícias, roda localmente e guarda os dados em memória. Reiniciar o processo limpa as reservas. Autenticação e banco de dados ficam fora do escopo da demonstração.
 
 ## Testes
 
-O teste executa requisições HTTP reais contra um servidor em porta temporária e verifica fila, promoção, repetição de pedidos, erros e concorrência. O caso concorrente dispara 20 reservas para uma turma com três vagas e exige três confirmações e 17 alunos em espera.
+O teste executa requisições HTTP reais contra um servidor em porta temporária e verifica fila, promoção, reentrada no fim da fila, repetição de pedidos, números JSON em uma configuração regional árabe, erros e concorrência. O caso concorrente dispara 20 reservas para uma turma com três vagas e exige três confirmações e 17 alunos em espera.
 
 ```bash
 javac --add-modules jdk.httpserver -cp out -d out src/test/java/studio/ApiTest.java
